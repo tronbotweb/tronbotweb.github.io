@@ -15,3 +15,6 @@ a,button{display:block;width:100%;text-align:center;margin-top:12px;padding:13px
 button:disabled{opacity:.65}
 #copy{color:#11664f;background:#e9f4ef}
 footer{text-align:center;margin-top:20px}
+#import label{display:block;font-size:14px;margin:18px 0 6px}
+#link{display:block;width:100%;padding:12px;font:inherit;border:1px solid #93aaa4;color:inherit;border-radius:12px}
+#link:focus{outline:2px solid #11664f;outline-offset:1px}
