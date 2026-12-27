@@ -33,7 +33,7 @@
   function readFragment(hash) {
     ensure(hash.length <= 2048);
     const decoded = decodeURIComponent(hash);
-    const match = /^(#v1\.[a-zA-Z0-9_-]{1,960})(?:[?&][a-zA-Z0-9_.-]+=[^#]*)?$/.exec(decoded);
+    const match = /^(#v[12]\.[a-zA-Z0-9_-]{1,960})(?:[?&][a-zA-Z0-9_.-]+=[^#]*)?$/.exec(decoded);
     ensure(match);
     return match[1];
   }
@@ -61,15 +61,19 @@
   if (!location.hash) return offerImport('没有收到交易数据。');
   await start(location.hash);
   async function start(fragment) {
-    let payload, id;
+    let payload, id, expires;
     try {
       fragment = readFragment(fragment);
       payload = JSON.parse(atob(fragment.slice(4).replace(/-/g,'+').replace(/_/g,'/')));
-      ensure(Array.isArray(payload) && payload.length === 8);
+      const legacy = fragment.startsWith('#v1.');
+      ensure(Array.isArray(payload) && payload.length === (legacy ? 8 : 9));
       const [coin, to, amount, bytes, hash, time, raw, sig] = payload;
       ensure(['TRX','USDT'].includes(coin) && typeof to === 'string' && /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(to));
       ensure(typeof amount === 'string' && /^[1-9]\d{0,15}$/.test(amount) && Number.isSafeInteger(Number(amount)));
       ensure(hex(bytes,4) && hex(hash,16) && Number.isSafeInteger(time) && time <= Date.now()+90000);
+      // V1 has a fixed 30-minute lifetime. V2 carries the original signed deadline.
+      expires = legacy ? time + 1800000 : payload[8];
+      ensure(Number.isSafeInteger(expires) && (legacy || expires === time + 10800000));
       ensure(typeof raw === 'string' && /^(?:[0-9a-f]{2}){100,240}$/.test(raw) && hex(sig,130));
     } catch { return offerImport('交易数据不完整或格式无效。') }
     const [coin, to, amount, bytes, hash, time, raw, sig] = payload;
@@ -77,7 +81,6 @@
       const digest = await crypto.subtle.digest('SHA-256',Uint8Array.from(raw.match(/../g), h => parseInt(h,16)));
       id = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
     } catch { return status('当前浏览器无法核验交易哈希。请更新 TronLink 后重新打开。') }
-    const expires = time + 1800000;
     const marker = 'submitted:' + id;
     const attempted = () => {
       try { return !!localStorage.getItem(marker) } catch { return false }
@@ -97,7 +100,7 @@
       $('open').href = 'tronlinkoutside://pull.activity?param=' + encodeURIComponent(request);
       $('open').hidden = $('copy').hidden = false;
       $('copy').onclick = async () => {
-        try { await navigator.clipboard.writeText(page+fragment); status('已复制。请回到 TronLink，在签名页粘贴链接并点「加载交易」。') }
+        try { await navigator.clipboard.writeText(page+(fragment.startsWith('#v2.')?'?v=4':'')+fragment); status('已复制。请回到 TronLink，在签名页粘贴链接并点「加载交易」。') }
         catch { status('请手动复制包含 # 后全部内容的链接至 TronLink 浏览器。') }
       };
       return status('请在 TronLink 中打开并核对交易。链接包含首签，请勿转发。');
