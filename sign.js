@@ -12,15 +12,31 @@
   const hex = (s, n) => typeof s === 'string' && s.length === n && /^[a-f0-9]+$/.test(s);
   const clone = v => JSON.parse(JSON.stringify(v));
   const provider = () => window.tron || window.tronLink;
-  if (window.top !== window || location.protocol !== 'https:' ||
-      (location.search && !/^\?open=[a-f0-9]{16}$/.test(location.search)) || location.username || location.password)
-    return status('请使用独立 HTTPS 签名页。');
+  if (location.protocol !== 'https:' || location.username || location.password)
+    return status('网址不安全，请从原审核消息打开 HTTPS 签名页。');
+  const page = location.origin + location.pathname;
+  if (window.top !== window) {
+    // Require a user gesture to leave an embedded view. Never sign inside a frame.
+    let target = page;
+    try { target += readFragment(location.hash) } catch { /* The top-level view offers manual import. */ }
+    $('open').textContent = '单独打开签名页';
+    $('open').target = '_top';
+    $('open').href = target;
+    $('open').hidden = false;
+    return status('此页被嵌入，无法直接签名。如按钮无效，请在 TronLink「发现」浏览器粘贴完整签名链接。');
+  }
   // Some wallet browsers reuse a tab and deliver the fragment after the initial load.
   window.addEventListener('hashchange', () => {
     if (location.href !== url) location.reload();
   });
-  const page = location.origin + location.pathname;
-  const validFragment = hash => /^#v1\.[a-zA-Z0-9_-]{1,960}$/.test(hash);
+  // Ignore wallet navigation metadata. Only a single fragment can supply a transaction.
+  function readFragment(hash) {
+    ensure(hash.length <= 2048);
+    const decoded = decodeURIComponent(hash);
+    const match = /^(#v1\.[a-zA-Z0-9_-]{1,960})(?:[?&][a-zA-Z0-9_.-]+=[^#]*)?$/.exec(decoded);
+    ensure(match);
+    return match[1];
+  }
   function offerImport(message) {
     status(message + '\n在外部浏览器点「复制完整签名链接」，再回到这里粘贴。');
     $('import').hidden = false;
@@ -31,10 +47,9 @@
       let fragment;
       try {
         const link = new URL(text);
-        ensure(!link.username && !link.password && link.origin === location.origin &&
-          link.pathname.replace(/index\.html$/,'') === location.pathname.replace(/index\.html$/,'') &&
-          (!link.search || /^\?open=[a-f0-9]{16}$/.test(link.search)) && validFragment(link.hash));
-        fragment = link.hash;
+        ensure(link.protocol === 'https:' && !link.username && !link.password && link.origin === location.origin &&
+          link.pathname.replace(/\/index\.html$/,'/') === location.pathname.replace(/\/index\.html$/,'/'));
+        fragment = readFragment(link.hash);
       } catch {
         return status('链接不匹配。请粘贴本网站的完整原链接，包含 #v1. 后的全部内容。');
       }
@@ -48,7 +63,7 @@
   async function start(fragment) {
     let payload, id;
     try {
-      ensure(validFragment(fragment));
+      fragment = readFragment(fragment);
       payload = JSON.parse(atob(fragment.slice(4).replace(/-/g,'+').replace(/_/g,'/')));
       ensure(Array.isArray(payload) && payload.length === 8);
       const [coin, to, amount, bytes, hash, time, raw, sig] = payload;
@@ -56,10 +71,12 @@
       ensure(typeof amount === 'string' && /^[1-9]\d{0,15}$/.test(amount) && Number.isSafeInteger(Number(amount)));
       ensure(hex(bytes,4) && hex(hash,16) && Number.isSafeInteger(time) && time <= Date.now()+90000);
       ensure(typeof raw === 'string' && /^(?:[0-9a-f]{2}){100,240}$/.test(raw) && hex(sig,130));
+    } catch { return offerImport('交易数据不完整或格式无效。') }
+    const [coin, to, amount, bytes, hash, time, raw, sig] = payload;
+    try {
       const digest = await crypto.subtle.digest('SHA-256',Uint8Array.from(raw.match(/../g), h => parseInt(h,16)));
       id = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
-    } catch { return offerImport('签名链接不完整或格式无效。') }
-    const [coin, to, amount, bytes, hash, time, raw, sig] = payload;
+    } catch { return status('当前浏览器无法核验交易哈希。请更新 TronLink 后重新打开。') }
     const expires = time + 1800000;
     const marker = 'submitted:' + id;
     const attempted = () => {
