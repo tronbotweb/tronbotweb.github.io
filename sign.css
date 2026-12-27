@@ -1,0 +1,17 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#eef3f1;color:#142f2a;font:16px/1.55 system-ui,-apple-system,sans-serif}
+main{margin:clamp(16px,6vh,72px) auto 30px;width:min(94%,460px);background:white;border:1px solid #dfe9e6;border-radius:24px;padding:clamp(16px,5vw,28px);box-shadow:0 12px 36px #14372d0a}
+header{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+h1{font-size:21px;line-height:1.3;margin:0}
+small{color:#16624c;background:#e4f5ee;padding:4px 10px;border-radius:20px;margin-left:auto;font-weight:600}
+.value{color:#47645e;font-size:14px;border-block:1px solid #e4ebe9;padding:15px 0}
+strong{display:block;color:#133b30;font-size:clamp(24px,7vw,32px);letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+dt,footer{color:#56716c;font-size:13px;margin:14px 0 2px}
+dd{margin:0;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,monospace;user-select:all}
+#to{font-weight:650}
+#status{padding:13px 15px;border-radius:12px;background:#f2f6f5;font-size:15px;white-space:pre-line}
+a,button{display:block;width:100%;text-align:center;margin-top:12px;padding:13px 8px;background:#11664f;color:white;border:0;border-radius:13px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.65}
+#copy{color:#11664f;background:#e9f4ef}
+footer{text-align:center;margin-top:20px}
