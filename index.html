@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.trongrid.io https://api.tronstack.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>提现复核 · TRON</title>
-<link rel="stylesheet" href="./sign.css">
-<script src="./sign.js" defer></script>
+<link rel="stylesheet" href="./sign.css?v=2">
+<script src="./sign.js?v=2" defer></script>
 </head>
 <body>
 <main>
@@ -23,6 +23,11 @@
 </dl>
 </section>
 <div id="status" role="status">请从审核群的「手机签名」进入。</div>
+<section id="import" hidden>
+<label for="link">完整签名链接</label>
+<input id="link" type="text" inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="off" autocorrect="off" maxlength="1200" placeholder="长按粘贴原链接">
+<button id="load" type="button">加载交易</button>
+</section>
 <button type="button" id="sign" hidden>连接钱包并核对</button>
 <a id="open" hidden>使用 TronLink 打开</a>
 <button type="button" id="copy" hidden>复制完整签名链接</button>
